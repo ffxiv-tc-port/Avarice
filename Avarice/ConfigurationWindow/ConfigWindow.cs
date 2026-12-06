@@ -65,9 +65,12 @@ internal unsafe partial class ConfigWindow : Window
             }
             ImGuiEx.Text($"Current action override: {(EzSharedData.TryGet<List<uint>>(ActionOverrideTag, out var data) && data.Count > 0 ? data[0] : 0)}");
             ImGuiEx.Text($"Combo: {P.memory.LastComboMove}");
-            foreach(var x in Svc.Objects.LocalPlayer?.StatusList)
+            if(Svc.Objects.LocalPlayer is { } lp)
             {
-                ImGuiEx.TextCopy($"{x.GameData.ValueNullable?.Name}: id={x.StatusId}, time={x.RemainingTime}");
+                foreach(var x in lp.StatusList)
+                {
+                    ImGuiEx.TextCopy($"{x.GameData.ValueNullable?.Name}: id={x.StatusId}, time={x.RemainingTime}");
+                }
             }
 
             ImGuiEx.Text("N. S. ");

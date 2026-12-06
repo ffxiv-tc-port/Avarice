@@ -9,21 +9,24 @@ internal static class TabStatistics
         Label = "Total stats".Loc(),
         ContentsAction = delegate
         {
-            ImGui.BeginTable("##table", 4, ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit, new Vector2(ImGui.GetContentRegionAvail().X - 20, 0));
-            ImGui.TableSetupColumn(" Job ".Loc(), ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn(" Hits ".Loc());
-            ImGui.TableSetupColumn(" Total ".Loc());
-            ImGui.TableSetupColumn("Success %  ".Loc());
-            ImGui.TableHeadersRow();
-            Stats total = new();
-            foreach(var x in P.currentProfile.Stats)
+            // BeginTable 回 false（子視窗被裁空）時表格不存在，Table* 與 EndTable 在原生碼解參考 null。
+            if(ImGui.BeginTable("##table", 4, ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit, new Vector2(ImGui.GetContentRegionAvail().X - 20, 0)))
             {
-                DrawStatsRow(x.Key, x.Value);
-                total.Hits += x.Value.Hits;
-                total.Missed += x.Value.Missed;
+                ImGui.TableSetupColumn(" Job ".Loc(), ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(" Hits ".Loc());
+                ImGui.TableSetupColumn(" Total ".Loc());
+                ImGui.TableSetupColumn("Success %  ".Loc());
+                ImGui.TableHeadersRow();
+                Stats total = new();
+                foreach(var x in P.currentProfile.Stats)
+                {
+                    DrawStatsRow(x.Key, x.Value);
+                    total.Hits += x.Value.Hits;
+                    total.Missed += x.Value.Missed;
+                }
+                if(total.Hits > 0 || total.Missed > 0) DrawStatsRow(0, total, "Total: ".Loc());
+                ImGui.EndTable();
             }
-            if(total.Hits > 0 || total.Missed > 0) DrawStatsRow(0, total, "Total: ".Loc());
-            ImGui.EndTable();
             if(ImGui.SmallButton("Clear data (hold shift+ctrl)".Loc()))
             {
                 if(ImGui.GetIO().KeyShift && ImGui.GetIO().KeyCtrl)
