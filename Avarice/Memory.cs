@@ -33,7 +33,13 @@ namespace Avarice
         {
             try
             {
-                ReceiveActionEffectDetour(new ActionEffectSet(sourceId, sourceCharacter, pos, effectHeader, effectArray, effectTail));
+                // 先比來源 id 再建 ActionEffectSet（建構時會整份複製來源 Character）：別人的效果直接放行。
+                // 與舊判斷「SearchById(sourceId) 的位址＝本地玩家位址」對自己的技能等價；本地玩家不存在時一律不算自己。
+                if (Svc.Objects.LocalPlayer is { } lp && sourceId == lp.EntityId)
+                {
+                    var set = new ActionEffectSet(sourceId, sourceCharacter, pos, effectHeader, effectArray, effectTail);
+                    ReceiveActionEffectDetour(in set);
+                }
             }
             catch (Exception e)
             {
@@ -42,11 +48,11 @@ namespace Avarice
             receiveActionEffectHook.OriginalDisposeSafe(sourceId, sourceCharacter, pos, effectHeader, effectArray, effectTail);
         }
 
-        void ReceiveActionEffectDetour(ActionEffectSet set)
+        // 呼叫端已確認來源是本地玩家。
+        void ReceiveActionEffectDetour(in ActionEffectSet set)
         {
             try
             {
-                if (set.Source?.Address == Svc.Objects.LocalPlayer?.Address)
                 {
                     var positionalState = PositionalState.Ignore;
                     if (P.PositionalManager?.IsPositional((int)set.Header.ActionID) == true)
@@ -55,7 +61,7 @@ namespace Avarice
                         if (set.TargetEffects != null)
                         {
                             // 與 TargetEffect.ForEach 相同的 0..7 走訪。刻意不用 lambda:捕獲 set 會讓每次
-                            // 進本方法(任何人的每個技能效果)都把整個 ActionEffectSet 複製進堆積上的閉包。
+                            // 進本方法都把整個 ActionEffectSet 複製進堆積上的閉包。
                             foreach (var effect in set.TargetEffects)
                             {
                                 for (var i = 0; i < 8; i++)
