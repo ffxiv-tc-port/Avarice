@@ -135,11 +135,14 @@ internal static unsafe class Functions
         return framework == null ? 0u : framework->FrameCounter;
     }
 
-    internal static void DrawAnticipatedPos(IBattleNpc bnpc)
+    // isCurrentTarget：只有目前目標的結果寫進 PositionalStatus（AutoDuty 讀它來設定 BossMod AI 的站位，
+    // AI 跟的是目前目標）；焦點目標只畫不寫，否則焦點目標在後面畫會蓋掉目前目標的結果。
+    internal static void DrawAnticipatedPos(IBattleNpc bnpc, bool isCurrentTarget)
     {
         void DrawRear()
         {
             ActorConeXZ(bnpc, bnpc.HitboxRadius + GetSkillRadius(), Maths.Radians(180 - 45), Maths.Radians(180 + 45), P.currentProfile.AnticipatedPieSettings);
+            if (!isCurrentTarget) return;
             P.PositionalStatus[0] = CurrentFrameCounter();
             P.PositionalStatus[1] = 1;
         }
@@ -148,6 +151,7 @@ internal static unsafe class Functions
         {
             ActorConeXZ(bnpc, bnpc.HitboxRadius + GetSkillRadius(), Maths.Radians(270 - 45), Maths.Radians(270 + 45), P.currentProfile.AnticipatedPieSettingsFlank);
             ActorConeXZ(bnpc, bnpc.HitboxRadius + GetSkillRadius(), Maths.Radians(90 - 45), Maths.Radians(90 + 45), P.currentProfile.AnticipatedPieSettingsFlank);
+            if (!isCurrentTarget) return;
             P.PositionalStatus[0] = CurrentFrameCounter();
             P.PositionalStatus[1] = 2;
         }
@@ -169,14 +173,13 @@ internal static unsafe class Functions
             }
         }
         
-        if(IsMNKAnticipatedRear() || IsDRGAnticipatedRear() || IsNINAnticipatedRear()
-          || IsSAMAnticipatedRear() || IsRPRAnticipatedRear() || IsVPRAnticipatedRear())
+        var (rear, flank) = GetAnticipated(bnpc);
+        if(rear)
         {
             DrawRear();
         }
 
-        if(IsMNKAnticipatedFlank() || IsDRGAnticipatedFlank() || IsNINAnticipatedFlank()
-          || IsSAMAnticipatedFlank() || IsRPRAnticipatedFlank() || IsVPRAnticipatedFlank())
+        if(flank)
         {
             DrawSides();
         }

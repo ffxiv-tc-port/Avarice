@@ -246,13 +246,13 @@ internal unsafe class Canvas : Window
             {
                 if (target is IBattleNpc bnpc && bnpc.IsHostile() && bnpc.HasPositional())
                 {
-                    DrawAnticipatedPos(bnpc);
+                    DrawAnticipatedPos(bnpc, true);
                 }
             }
             {
                 if (focus is IBattleNpc bnpc && focus.Address != target?.Address && bnpc.IsHostile() && bnpc.HasPositional())
                 {
-                    DrawAnticipatedPos(bnpc);
+                    DrawAnticipatedPos(bnpc, false);
                 }
             }
         }

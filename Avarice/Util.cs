@@ -265,16 +265,45 @@ internal static unsafe class Util
 	internal static bool LocalPlayerHasStatus(uint a, uint b) => LocalPlayerHasAnyStatus(a, b, b, b);
 	internal static bool LocalPlayerHasStatus(uint a, uint b, uint c, uint d) => LocalPlayerHasAnyStatus(a, b, c, d);
 
+	// 技能習得等級：每個技能第一次用到時查表一次後快取（Action 表執行中不變）。只在繪製執行緒呼叫。
+	// 查不到列時當成 255（永遠未習得＝該預判不顯示），不擲例外。
+	private static readonly Dictionary<uint, int> actionLevels = [];
+	private static int ActionLevel(ActionID id)
+	{
+		if (!actionLevels.TryGetValue((uint)id, out var level))
+		{
+			level = Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault((uint)id)?.ClassJobLevel ?? 255;
+			actionLevels[(uint)id] = level;
+		}
+		return level;
+	}
+
+	// 依目前職業只跑該職業的兩支判斷；基本職業（格鬥家、槍術士、雙劍師）沿用進階職業的判斷。
+	// target＝這次要畫的敵人（忍者讀它身上的「攻其不備」「介毒之術」）。
+	internal static (bool Rear, bool Flank) GetAnticipated(IGameObject target)
+	{
+		switch ((uint)Player.Job)
+		{
+			case 2 or 20: return (IsMNKAnticipatedRear(), IsMNKAnticipatedFlank());
+			case 4 or 22: return (IsDRGAnticipatedRear(), IsDRGAnticipatedFlank());
+			case 29 or 30: return (IsNINAnticipatedRear(target), IsNINAnticipatedFlank(target));
+			case 34: return (IsSAMAnticipatedRear(), IsSAMAnticipatedFlank());
+			case 39: return (IsRPRAnticipatedRear(), IsRPRAnticipatedFlank());
+			case 41: return (IsVPRAnticipatedRear(), IsVPRAnticipatedFlank());
+			default: return (false, false);
+		}
+	}
+
 	public static bool IsMNKAnticipatedRear()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Demolish).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Demolish);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && MNKGauge.CoeurlFury == 0
 			&& (move == (uint)ActionID.TwinSnakes || move == (uint)ActionID.TrueStrike || move == (uint)ActionID.RisingRaptor);
 	}
 	public static bool IsMNKAnticipatedFlank()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.SnapPunch).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.SnapPunch);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && MNKGauge.CoeurlFury > 0
 			&& (move == (uint)ActionID.TwinSnakes || move == (uint)ActionID.TrueStrike || move == (uint)ActionID.RisingRaptor);
@@ -282,8 +311,8 @@ internal static unsafe class Util
 
 	public static bool IsDRGAnticipatedRear()
 	{
-		bool levelcheckChaos = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.ChaosThrust).ClassJobLevel;
-		bool levelcheckWheeling = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.WheelingThrust).ClassJobLevel;
+		bool levelcheckChaos = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.ChaosThrust);
+		bool levelcheckWheeling = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.WheelingThrust);
 		uint move = P.memory.LastComboMove;
 		return levelcheckChaos
 			&& (move == (uint)ActionID.Disembowel || move == (uint)ActionID.SpiralBlow
@@ -291,34 +320,34 @@ internal static unsafe class Util
 	}
 	public static bool IsDRGAnticipatedFlank()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.FangandClaw).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.FangandClaw);
 		uint move = P.memory.LastComboMove;
 		return levelcheck
 			&& (move == (uint)ActionID.FullThrust || move == (uint)ActionID.HeavensThrust);
 	}
 
-	public static bool IsNINAnticipatedRear()
+	public static bool IsNINAnticipatedRear(IGameObject target)
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.AeolianEdge).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.AeolianEdge);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && ((move == (uint)ActionID.GustSlash && (NINGauge.Kazematoi > 3 || (NINGauge.Kazematoi > 0
-			&& ((ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.TrickAttackDebuff, Svc.Targets.Target, Svc.Objects.LocalPlayer.GameObjectId) != null)
-			|| (ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.KunaisBaneDebuff, Svc.Targets.Target, Svc.Objects.LocalPlayer.GameObjectId) != null)))))
+			&& ((ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.TrickAttackDebuff, target, Svc.Objects.LocalPlayer.GameObjectId) != null)
+			|| (ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.KunaisBaneDebuff, target, Svc.Objects.LocalPlayer.GameObjectId) != null)))))
 			|| (P.currentProfile.TrickAttack && !ComboCache.ComboCacheInstance.GetCooldown((uint)ActionID.TrickAttack).IsCooldown
 			&& (uint)Player.Job == 30));
 	}
-	public static bool IsNINAnticipatedFlank()
+	public static bool IsNINAnticipatedFlank(IGameObject target)
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.ArmorCrush).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.ArmorCrush);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && move == (uint)ActionID.GustSlash && NINGauge.Kazematoi <= 3
-			&& ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.TrickAttackDebuff, Svc.Targets.Target, Svc.Objects.LocalPlayer.GameObjectId) == null
-			&& ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.KunaisBaneDebuff, Svc.Targets.Target, Svc.Objects.LocalPlayer.GameObjectId) == null;
+			&& ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.TrickAttackDebuff, target, Svc.Objects.LocalPlayer.GameObjectId) == null
+			&& ComboCache.ComboCacheInstance.GetStatus((uint)ActionID.KunaisBaneDebuff, target, Svc.Objects.LocalPlayer.GameObjectId) == null;
 	}
 
 	public static bool IsSAMAnticipatedRear()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Gekko).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Gekko);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && (move == (uint)ActionID.Jinpu
 			|| (LocalPlayerHasStatus(1233u) && !SAMGauge.Sen.HasFlag(Sen.Getsu) && SAMGauge.Sen.HasFlag(Sen.Ka)
@@ -326,7 +355,7 @@ internal static unsafe class Util
 	}
 	public static bool IsSAMAnticipatedFlank()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Kasha).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Kasha);
 		uint move = P.memory.LastComboMove;
 		return levelcheck && (move == (uint)ActionID.Shifu
 			|| (LocalPlayerHasStatus(1233u) && !SAMGauge.Sen.HasFlag(Sen.Ka)
@@ -335,14 +364,14 @@ internal static unsafe class Util
 
 	public static bool IsRPRAnticipatedRear()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Gallows).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Gallows);
 		return levelcheck && LocalPlayerHasStatus(2587u, 3858u)
 			&& (LocalPlayerHasStatus(2589u)
 			|| (!LocalPlayerHasStatus(2588u) && !LocalPlayerHasStatus(2589u) && P.currentProfile.Reaper == 0));
 	}
 	public static bool IsRPRAnticipatedFlank()
 	{
-		bool levelcheck = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Gibbet).ClassJobLevel;
+		bool levelcheck = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Gibbet);
 		return levelcheck && LocalPlayerHasStatus(2587u, 3858u)
 			&& (LocalPlayerHasStatus(2588u)
 			|| (!LocalPlayerHasStatus(2588u) && !LocalPlayerHasStatus(2589u) && P.currentProfile.Reaper == 1));
@@ -350,8 +379,8 @@ internal static unsafe class Util
 
 	public static bool IsVPRAnticipatedRear()
 	{
-		bool levelcheckMain = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.HindstingStrike).ClassJobLevel;
-		bool levelcheckVice = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Vicewinder).ClassJobLevel;
+		bool levelcheckMain = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.HindstingStrike);
+		bool levelcheckVice = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Vicewinder);
 		uint move = P.memory.LastComboMove;
 		return (levelcheckMain && (move == (uint)ActionID.HuntersSting || move == (uint)ActionID.SwiftskinsSting)
 			&& (LocalPlayerHasStatus(3647u, 3648u)
@@ -363,8 +392,8 @@ internal static unsafe class Util
 	}
 	public static bool IsVPRAnticipatedFlank()
 	{
-		bool levelcheckMain = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.FlankstingStrike).ClassJobLevel;
-		bool levelcheckVice = Svc.Objects.LocalPlayer.Level >= Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRow((uint)ActionID.Vicewinder).ClassJobLevel;
+		bool levelcheckMain = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.FlankstingStrike);
+		bool levelcheckVice = Svc.Objects.LocalPlayer.Level >= ActionLevel(ActionID.Vicewinder);
 		uint move = P.memory.LastComboMove;
 		return (levelcheckMain && (move == (uint)ActionID.HuntersSting || move == (uint)ActionID.SwiftskinsSting)
 			&& LocalPlayerHasStatus(3645u, 3646u))
