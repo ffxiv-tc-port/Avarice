@@ -32,16 +32,6 @@ public class PositionalManager : IDisposable
 		_reportedCalibrationMisses.Clear();
 	}
 
-	/// <summary>
-	/// 重新載入內嵌方位資料。
-	/// ⚠️ 讀取端(Memory.cs 的 action-effect hook)在 framework thread 上讀這個字典,
-	/// 因此只能從 framework thread 呼叫,否則會與讀取端競爭。
-	/// </summary>
-	public void Reset()
-	{
-		Load();
-	}
-
 	private void Load()
 	{
 		_actionStore.Clear();
@@ -105,16 +95,6 @@ public class PositionalManager : IDisposable
 		string known = string.Join(",", action.Positionals.Keys.OrderBy(x => x));
 		// 帶上方位別與「表內來源」:光看 percent 對不上,分不出是表過期還是探針量錯。
 		PluginLog.Information($"[方位表校準] action={action.Id} ({action.ActionName}/{action.ActionPosition}) 實測percent={percent} 表內=[{known}] 表來源=StaticData/PositionalPotencies.cs(EffectEntry.param2;由 ActionTransient.Description 的威力值推導)");
-	}
-
-	public PositionalParameters GetPositionalParameters(int actionId, int percent)
-	{
-		if (!_actionStore.TryGetValue(actionId, out PositionalAction action))
-		{
-			return null;
-		}
-
-		return action.Positionals.GetValueOrDefault(percent);
 	}
 
 	public bool IsPositional(int actionId)

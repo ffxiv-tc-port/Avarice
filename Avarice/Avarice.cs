@@ -33,7 +33,6 @@ public unsafe class Avarice : IDalamudPlugin
     private Canvas canvas;
     internal Memory memory;
 
-    internal static uint[] PositionalJobs = new uint[] { 2, 4, 29, 30, 20, 34, 39, 22 };
     internal uint Job = 0;
     internal HashSet<uint> StaticAutoDetectRadiusData;
     internal PositionalManager PositionalManager;

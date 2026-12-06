@@ -192,11 +192,6 @@ internal static unsafe class Util
 		return (MathHelper.GetRelativeAngle(Svc.Objects.LocalPlayer.Position, bnpc.Position) + bnpc.Rotation.RadToDeg()) % 360;
 	}
 
-	internal static bool IsPositionalJob()
-	{
-		return Svc.Objects.LocalPlayer?.ClassJob.RowId.EqualsAny(PositionalJobs) == true;
-	}
-
 	private static MNKGauge MNKGauge
 	{
 		get

@@ -1,35 +1,13 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Hooking;
-using ECommons.GameFunctions;
 using ECommons.Hooks;
 using ECommons.Hooks.ActionEffectTypes;
-using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
-using Lumina.Excel.Sheets;
 
 namespace Avarice.Data
 {
 	public unsafe static class ActionWatching
 	{
-		internal static Dictionary<uint, Lumina.Excel.Sheets.Action> ActionSheet = Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>()!
-			.Where(i => i.RowId is not 7)
-			.ToDictionary(i => i.RowId, i => i);
-
-		internal static Dictionary<uint, Lumina.Excel.Sheets.Status> StatusSheet = Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Status>()!
-			.ToDictionary(i => i.RowId, i => i);
-
-		internal static Dictionary<uint, Trait> TraitSheet = Svc.Data.GetExcelSheet<Trait>()!
-			.Where(i => i.ClassJobCategory.ValueNullable != null) //All player traits are assigned to a category. Chocobo and other garbage lacks this, thus excluded.
-			.ToDictionary(i => i.RowId, i => i);
-
-		internal static Dictionary<uint, BNpcBase> BNpcSheet = Svc.Data.GetExcelSheet<BNpcBase>()!
-			.ToDictionary(i => i.RowId, i => i);
-
-		private static readonly Dictionary<string, List<uint>> statusCache = [];
-
-		internal static readonly List<uint> CombatActions = [];
-
 		// ECommons 內建的 ActionEffect.Sig 比台服客戶端新、掃不到，所以用這條自己掛鉤（Memory.cs 與本類別的靜態建構子）。
 		// 對不上時兩處各自記一行、各自停用：Memory 的方位命中回饋不動作；本類別不追蹤最後使用的技能。
 		internal const string ActionEffectSig = "40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24";
@@ -38,11 +16,6 @@ namespace Avarice.Data
 
 		private static void ReceiveActionEffectDetour(uint sourceId, Character* sourceCharacter, Vector3* pos, EffectHeader* effectHeader, EffectEntry* effectArray, ulong* effectTail)
 		{
-			if (!Svc.Condition[ConditionFlag.InCombat])
-			{
-				CombatActions.Clear();
-			}
-
 			ReceiveActionEffectHook!.OriginalDisposeSafe(sourceId, sourceCharacter, pos, effectHeader, effectArray, effectTail);
 
 			// 受管理例外穿出 detour＝整個遊戲結束，所以 Original 之後整段攔下；每幀路徑，只記第一次。
@@ -60,32 +33,12 @@ namespace Avarice.Data
 					Svc.Objects.LocalPlayer is { } lp &&
 					sourceId == lp.EntityId)
 				{
-					TimeLastActionUsed = DateTime.Now;
-					LastActionUseCount++;
-					if (header.ActionId != LastAction)
+					// ActionCategory 3＝戰技（Weaponskill）。
+					if (Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(header.ActionId) is { } action
+						&& action.ActionCategory.RowId == 3)
 					{
-						LastActionUseCount = 1;
+						LastWeaponskill = header.ActionId;
 					}
-
-					LastAction = header.ActionId;
-
-					if (ActionSheet.TryGetValue(header.ActionId, out Lumina.Excel.Sheets.Action sheet))
-					{
-						switch (sheet.ActionCategory.Value.RowId)
-						{
-							case 2: //Spell
-								LastSpell = header.ActionId;
-								break;
-							case 3: //Weaponskill
-								LastWeaponskill = header.ActionId;
-								break;
-							case 4: //Ability
-								LastAbility = header.ActionId;
-								break;
-						}
-					}
-
-					CombatActions.Add(header.ActionId);
 				}
 			}
 			catch (Exception e)
@@ -109,7 +62,6 @@ namespace Avarice.Data
 			SendActionHook!.OriginalDisposeSafe(targetObjectId, actionType, actionId, sequence, a5, a6, a7, a8, a9);
 			try
 			{
-				TimeLastActionUsed = DateTime.Now;
 				ActionType = actionType;
 
 				//Dalamud.Logging.PluginLog.Debug($"{actionId} {sequence} {a5} {a6} {a7} {a8} {a9}");
@@ -120,102 +72,8 @@ namespace Avarice.Data
 			}
 		}
 
-		public static unsafe bool OutOfRange(uint actionId, IGameObject source, IGameObject target)
-		{
-			return ActionManager.GetActionInRangeOrLoS(actionId, source.Struct(), target.Struct()) is 566;
-		}
-
-		public static uint WhichOfTheseActionsWasLast(params uint[] actions)
-		{
-			if (CombatActions.Count == 0)
-			{
-				return 0;
-			}
-
-			int currentLastIndex = 0;
-			foreach (uint action in actions)
-			{
-				if (CombatActions.Any(x => x == action))
-				{
-					int index = CombatActions.LastIndexOf(action);
-
-					if (index > currentLastIndex)
-					{
-						currentLastIndex = index;
-					}
-				}
-			}
-
-			return CombatActions[currentLastIndex];
-		}
-
-		public static int HowManyTimesUsedAfterAnotherAction(uint lastUsedIDToCheck, uint idToCheckAgainst)
-		{
-			if (CombatActions.Count < 2)
-			{
-				return 0;
-			}
-
-			if (WhichOfTheseActionsWasLast(lastUsedIDToCheck, idToCheckAgainst) != lastUsedIDToCheck)
-			{
-				return 0;
-			}
-
-			int startingIndex = CombatActions.LastIndexOf(idToCheckAgainst);
-			if (startingIndex == -1)
-			{
-				return 0;
-			}
-
-			int count = 0;
-			for (int i = startingIndex + 1; i < CombatActions.Count; i++)
-			{
-				if (CombatActions[i] == lastUsedIDToCheck)
-				{
-					count++;
-				}
-			}
-
-			return count;
-		}
-
-		public static int NumberOfGcdsUsed
-		{
-			get
-			{
-				return CombatActions.Count(x => GetAttackType(x) is ActionAttackType.Weaponskill or ActionAttackType.Spell);
-			}
-		}
-
-		public static bool HasDoubleWeaved()
-		{
-			if (CombatActions.Count < 2)
-			{
-				return false;
-			}
-
-			uint lastAction = CombatActions.Last();
-			uint secondLastAction = CombatActions[^2];
-
-			return GetAttackType(lastAction) == GetAttackType(secondLastAction) && GetAttackType(lastAction) == ActionAttackType.Ability;
-		}
-
-		public static uint LastAction { get; set; } = 0;
-		public static int LastActionUseCount { get; set; } = 0;
 		public static uint ActionType { get; set; } = 0;
 		public static uint LastWeaponskill { get; set; } = 0;
-		public static uint LastAbility { get; set; } = 0;
-		public static uint LastSpell { get; set; } = 0;
-
-		public static TimeSpan TimeSinceLastAction
-		{
-			get
-			{
-				return DateTime.Now - TimeLastActionUsed;
-			}
-		}
-
-		private static DateTime TimeLastActionUsed { get; set; } = DateTime.Now;
 
 		public static void Dispose()
 		{
@@ -258,91 +116,8 @@ namespace Avarice.Data
 		{
 			if (flag == ConditionFlag.InCombat && !value)
 			{
-				CombatActions.Clear();
-				LastAbility = 0;
-				LastAction = 0;
 				LastWeaponskill = 0;
-				LastSpell = 0;
 			}
-		}
-
-		public static void Disable()
-		{
-			ReceiveActionEffectHook?.Disable();
-			SendActionHook?.Disable();
-			Svc.Condition.ConditionChange -= ResetActions;
-		}
-
-		public static int GetLevel(uint id)
-		{
-			return ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action) && action.ClassJobCategory.ValueNullable != null ? action.ClassJobLevel : 255;
-		}
-
-		public static float GetActionCastTime(uint id)
-		{
-			return ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action) ? action.Cast100ms / (float)10 : 0;
-		}
-
-		public static int GetActionRange(uint id)
-		{
-			return ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action) ? action.Range : -2; // 0 & -1 are valid numbers. -2 is our failure code for InActionRange
-		}
-
-		public static int GetActionEffectRange(uint id)
-		{
-			return ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action) ? action.EffectRange : -1;
-		}
-
-		public static int GetTraitLevel(uint id)
-		{
-			return TraitSheet.TryGetValue(id, out Trait trait) ? trait.Level : 255;
-		}
-
-		public static string GetActionName(uint id)
-		{
-			return ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action) ? (string)action.Name.ToString() : "UNKNOWN ABILITY";
-		}
-
-		public static string GetBLUIndex(uint id)
-		{
-			uint aozKey = Svc.Data.GetExcelSheet<AozAction>()!.First(x => x.Action.RowId == id).RowId;
-			byte index = Svc.Data.GetExcelSheet<AozActionTransient>().GetRow(aozKey).Number;
-
-			return $"#{index} ";
-		}
-		public static string GetStatusName(uint id)
-		{
-			return StatusSheet.TryGetValue(id, out Lumina.Excel.Sheets.Status status) ? (string)status.Name.ToString() : "Unknown Status";
-		}
-
-		public static List<uint> GetStatusesByName(string status)
-		{
-			return statusCache.TryGetValue(status, out List<uint> list)
-				? list
-				: statusCache.TryAdd(status, StatusSheet.Where(x => x.Value.Name.ToString().Equals(status, StringComparison.CurrentCultureIgnoreCase)).Select(x => x.Key).ToList())
-				? statusCache[status]
-				: null;
-		}
-
-		public static ActionAttackType GetAttackType(uint id)
-		{
-			return !ActionSheet.TryGetValue(id, out Lumina.Excel.Sheets.Action action)
-				? ActionAttackType.Unknown
-				: action.ActionCategory.RowId switch
-				{
-					2 => ActionAttackType.Spell,
-					3 => ActionAttackType.Weaponskill,
-					4 => ActionAttackType.Ability,
-					_ => ActionAttackType.Unknown
-				};
-		}
-
-		public enum ActionAttackType
-		{
-			Ability,
-			Spell,
-			Weaponskill,
-			Unknown
 		}
 	}
 }
