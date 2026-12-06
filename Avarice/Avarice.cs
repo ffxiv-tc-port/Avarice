@@ -49,7 +49,7 @@ public unsafe class Avarice : IDalamudPlugin
         P = this;
         ECommonsMain.Init(pi, this, Module.DalamudReflector, Module.ObjectFunctions);
         ECommons.LanguageHelpers.Localization.Init("ChineseTraditional");
-        PunishLibMain.Init(pi, Svc.PluginInterface.InternalName, new AboutPlugin() { IconPath = LocalIconPath(pi) }, PunishOption.DefaultKoFi);
+        PunishLibMain.Init(pi, Svc.PluginInterface.InternalName, new AboutPlugin() { IconPath = LocalIconPath(pi) });
         loadScheduler = new TickScheduler(delegate
         {
             if (disposed) return;
