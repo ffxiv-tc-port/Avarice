@@ -31,7 +31,54 @@ internal unsafe class Canvas : Window
         ImGui.SetNextWindowSize(ImGuiHelpers.MainViewport.Size);
     }
 
+    // 契約：DrawConditions／Draw 不讓受管理例外穿出去。穿出去時 Dalamud 會把本視窗的旗標歸零，
+    // 全螢幕疊加層變成帶背景、會吃滑鼠的錯誤面板。第一次失敗記一行 Error、提示一次，之後停畫到重新載入
+    // （實例欄位，每次載入新建 Canvas 時重置）。catch 內不做 ImGui 推彈，PostDraw 照常彈出 PreDraw 推的樣式。
+    private bool stopped;
+
+    private void Stop(Exception e, string where)
+    {
+        stopped = true;
+        PluginLog.Error($"[Canvas] 疊加層在 {where} 擲例外，本次載入停止繪製疊加層（重新載入插件可恢復）：{e}");
+        try
+        {
+            Svc.Chat.PrintError("[Avarice] 方位疊加層發生錯誤，已停止繪製；重新載入插件可恢復，詳情見 dalamud.log。");
+        }
+        catch { }
+    }
+
     public override bool DrawConditions()
+    {
+        if (stopped)
+            return false;
+        try
+        {
+            return DrawConditionsCore();
+        }
+        catch (Exception e)
+        {
+            Stop(e, nameof(DrawConditions));
+            return false;
+        }
+    }
+
+    public override void Draw()
+    {
+        try
+        {
+            DrawCore();
+        }
+        catch (Exception e)
+        {
+            Stop(e, nameof(Draw));
+        }
+        finally
+        {
+            ImGui.SetWindowFontScale(1f);
+        }
+    }
+
+    private bool DrawConditionsCore()
     {
         // Basic check - player exists
         if (Svc.Objects.LocalPlayer == null)
@@ -56,7 +103,7 @@ internal unsafe class Canvas : Window
         return true;
     }
 
-    public override void Draw()
+    private void DrawCore()
     {
         // Drawing is already checked in DrawConditions() so no need for early return here
         // 目標包裝每次存取都會 new 一個；本幀內目標不會變，第一次用到時各取一次重用。
