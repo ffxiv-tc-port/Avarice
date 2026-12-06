@@ -209,7 +209,7 @@ internal static class TabSettings
                 BoxHitboxSettings.DrawStretched();
             }, null, true),
             ("Duty Centralisation".Loc(), TabTank.Draw, null, true),
-            (Svc.PluginInterface.TryGetData<bool[]>("Splatoon.IsInUnsafeZone", out _) ? "Splatoon" : null, TabSplatoon.Draw, null, true)
+            (TabSplatoon.UnsafeZoneShared() ? "Splatoon" : null, TabSplatoon.Draw, null, true)
         );
     }
 }

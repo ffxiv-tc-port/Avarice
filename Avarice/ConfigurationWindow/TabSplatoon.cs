@@ -1,4 +1,5 @@
 ﻿using Dalamud.Interface.Components;
+using ECommons.EzSharedDataManager;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,11 +28,16 @@ namespace Avarice.ConfigurationWindow
             array.Add(Svc.PluginInterface.InternalName);
         }
 
+        // 每幀呼叫：DataShare 每次成功取用都會加一筆使用者登記，所以走 EzSharedData 的快取（卸載時放棄）。
+        // 陣列是別的插件給的，長度不保證。
         internal static bool IsUnsafe()
         {
             if(!P.config.SplatoonUnsafePixel) return false;
-            if (Svc.PluginInterface.TryGetData<bool[]>("Splatoon.IsInUnsafeZone", out var data)) return data[0];
-            return false;
+            return EzSharedData.TryGet<bool[]>(UnsafeZoneTag, out var data) && data.Length > 0 && data[0];
         }
+
+        internal static bool UnsafeZoneShared() => EzSharedData.TryGet<bool[]>(UnsafeZoneTag, out _);
+
+        private const string UnsafeZoneTag = "Splatoon.IsInUnsafeZone";
     }
 }

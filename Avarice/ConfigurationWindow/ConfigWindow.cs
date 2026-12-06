@@ -1,4 +1,5 @@
 ﻿using Dalamud.Interface.Components;
+using ECommons.EzSharedDataManager;
 using ECommons.MathHelpers;
 using System.Windows.Forms.Design.Behavior;
 
@@ -34,6 +35,7 @@ internal unsafe partial class ConfigWindow : Window
     }
 
     private int ActionOverride = 0;
+    private const string ActionOverrideTag = "Avarice.ActionOverride";
 
     private void Debug()
     {
@@ -51,11 +53,17 @@ internal unsafe partial class ConfigWindow : Window
                 VfxEditorManager.DisplayVfx(false);
             }
             ImGui.InputInt("Action override test".Loc(), ref ActionOverride);
+            // 取用一律經 EzSharedData 快取：除錯分頁每幀都讀，直接 TryGetData 每次成功都會多一筆使用者登記。
+            // CreateAndKeep＝卸載不放棄，與原本直接 GetOrCreateData 的存活期相同。
             if(ImGui.Button("set action override".Loc()))
             {
-                Svc.PluginInterface.GetOrCreateData("Avarice.ActionOverride", () => new List<uint>() { 0 })[0] = (uint)ActionOverride;
+                Safe(() =>
+                {
+                    var list = EzSharedData.Get<List<uint>>(ActionOverrideTag, CreationMode.CreateAndKeep, [0]);
+                    if(list.Count > 0) list[0] = (uint)ActionOverride;
+                });
             }
-            ImGuiEx.Text($"Current action override: {(Svc.PluginInterface.TryGetData<List<uint>>("Avarice.ActionOverride", out var data) ? data[0] : 0)}");
+            ImGuiEx.Text($"Current action override: {(EzSharedData.TryGet<List<uint>>(ActionOverrideTag, out var data) && data.Count > 0 ? data[0] : 0)}");
             ImGuiEx.Text($"Combo: {P.memory.LastComboMove}");
             foreach(var x in Svc.Objects.LocalPlayer?.StatusList)
             {
