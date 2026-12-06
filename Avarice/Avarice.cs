@@ -42,6 +42,7 @@ public unsafe class Avarice : IDalamudPlugin
     // ECommonsMain.Dispose 不收 TickScheduler：建構後、第一幀前就卸載時要自己收，否則 Load 會在卸載後照跑（建 hook）。
     private TickScheduler loadScheduler;
     private volatile bool disposed;
+    private bool actionWatchingTouched;
 
     public Avarice(IDalamudPluginInterface pi)
     {
@@ -96,10 +97,14 @@ public unsafe class Avarice : IDalamudPlugin
                 TabSplatoon.WriteRequest();
             }
 
-            ActionWatching.Enable();
             ComboCache.ComboCacheInstance = new ComboCache();
 
             PositionalManager = new();
+
+            // ActionWatching 的型別初始化（建 hook）在這裡第一次發生；排在最後並包 Safe，失敗時上面兩個照樣建立。
+            // 旗標先設：Enable 中途擲例外時，已啟用的 hook 仍由 Dispose 收掉。
+            actionWatchingTouched = true;
+            Safe(ActionWatching.Enable);
         });
     }
 
@@ -280,7 +285,8 @@ public unsafe class Avarice : IDalamudPlugin
         // 它訂閱了 Svc.ClientState.Login(方位表校準診斷的節流重置),不解訂閱會留下懸空處理常式。
         Safe(() => PositionalManager?.Dispose());
         memory?.Dispose();
-        ActionWatching.Dispose();
+        // 沒 Enable 過就不碰 ActionWatching：Dispose 會是第一次存取，白建 hook，型別初始化失敗時還會跳過下面的收尾。
+        if (actionWatchingTouched) Safe(ActionWatching.Dispose);
         ComboCache.ComboCacheInstance?.Dispose();
         PunishLibMain.Dispose();
         ECommonsMain.Dispose();

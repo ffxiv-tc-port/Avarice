@@ -77,6 +77,7 @@ namespace Avarice.Data
 
 		public static void Dispose()
 		{
+			Svc.Condition.ConditionChange -= ResetActions;
 			ReceiveActionEffectHook?.Dispose();
 			SendActionHook?.Dispose();
 		}
