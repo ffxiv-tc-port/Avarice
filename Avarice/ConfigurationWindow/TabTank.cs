@@ -33,11 +33,11 @@ namespace Avarice.ConfigurationWindow
             ImGui.Checkbox("Enable Duty Arena Centre Pixel".Loc(), ref P.currentProfile.EnableDutyMiddle);
             ImGuiComponents.HelpMarker("Displays a dot at the configured centre of the duty arena. This is a per-profile option.".Loc());
             ImGui.ColorEdit4("Duty Centre Pixel Colour".Loc(), ref P.config.DutyMidPixelCol, ImGuiColorEditFlags.NoInputs);
-            ImGui.SetNextItemWidth(100f);
+            ImGui.SetNextItemWidth(100f.Scale());
             ImGui.SliderFloat("Duty Centre Radius".Loc(), ref P.config.DutyMidRadius, 0.5f, 5f);
             ImGui.ColorEdit4("Centred Pixel Colour".Loc(), ref P.config.CenteredPixelColor, ImGuiColorEditFlags.NoInputs);
             ImGui.ColorEdit4("Uncentred Pixel Colour".Loc(), ref P.config.UncenteredPixelColor, ImGuiColorEditFlags.NoInputs);
-            ImGui.SetNextItemWidth(100f);
+            ImGui.SetNextItemWidth(100f.Scale());
             ImGui.SliderFloat("Tank Pixel Size".Loc(), ref P.config.CenterPixelThickness, 0.5f, 5f);
             ImGuiGroup.EndGroupBox();
 
@@ -91,7 +91,7 @@ namespace Avarice.ConfigurationWindow
                     if (!isAuto && x.Value != null)
                     {
                         var vector = x.Value.Value;
-                        ImGui.SetNextItemWidth(200f);
+                        ImGui.SetNextItemWidth(200f.Scale());
                         ImGui.SameLine();
                         if (ImGui.DragFloat3("##input", ref vector, 0.1f))
                         {
@@ -108,7 +108,7 @@ namespace Avarice.ConfigurationWindow
                         var point = P.config.DutyMiddleExtras[i];
                         if (point.TerritoryType != x.Key) continue;
                         ImGui.PushID(i);
-                        ImGui.SetNextItemWidth(200f);
+                        ImGui.SetNextItemWidth(200f.Scale());
                         ImGui.DragFloat3("##input", ref point.Position, 0.1f);
                         ImGui.SameLine();
                         if (ImGuiEx.IconButton(FontAwesomeIcon.Trash))

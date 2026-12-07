@@ -9,13 +9,13 @@ internal static unsafe class TabAnticipation
 		Label = "Anticipated Segment Indicator".Loc(),
 		ContentsAction = delegate
 		{
-			ImGui.SetNextItemWidth(SelectWidth);
+			ImGui.SetNextItemWidth(SelectWidth.Scale());
 			_ = ImGui.Checkbox("Anticipated Segment Indicator".Loc(), ref P.currentProfile.EnableAnticipatedPie);
 			//if (P.currentPrfile.EnableAnticipatedPie)
 			{
 				ImGui.PushID("AnticipatedPieSettings");
 				ImGui.SameLine();
-				ImGui.SetNextItemWidth(150f);
+				ImGui.SetNextItemWidth(150f.Scale());
 				_ = ImGuiEx.EnumCombo($"##1", ref P.currentProfile.AnticipatedPieSettings.DisplayCondition);
 				ImGuiEx.TextV("Rear:".Loc());
 
@@ -26,7 +26,7 @@ internal static unsafe class TabAnticipation
 				P.currentProfile.AnticipatedPieSettings.Fill = Vector4.Zero;
 				ImGuiEx.Text("Thickness:".Loc());
 				ImGui.SameLine();
-				ImGui.SetNextItemWidth(50f);
+				ImGui.SetNextItemWidth(50f.Scale());
 				_ = ImGui.DragFloat($"##2", ref P.currentProfile.AnticipatedPieSettings.Thickness, 0.1f, 0f, 10f);
 				ImGui.SameLine();
 				ImGuiEx.Text("  Color:".Loc());
@@ -43,7 +43,7 @@ internal static unsafe class TabAnticipation
 				P.currentProfile.AnticipatedPieSettingsFlank.Fill = Vector4.Zero;
 				ImGuiEx.Text("Thickness:".Loc());
 				ImGui.SameLine();
-				ImGui.SetNextItemWidth(50f);
+				ImGui.SetNextItemWidth(50f.Scale());
 				_ = ImGui.DragFloat($"##2", ref P.currentProfile.AnticipatedPieSettingsFlank.Thickness, 0.1f, 0f, 10f);
 				ImGui.SameLine();
 				ImGuiEx.Text("  Color:".Loc());
@@ -123,7 +123,7 @@ internal static unsafe class TabAnticipation
 
 	internal static void Draw()
 	{
-		ImGuiHelpers.ScaledDummy(5f);
+		ImGui.Dummy(new Vector2(5f.Scale()));
 		BoxAnticipated.DrawStretched();
 		//BoxMnk.DrawStretched();
 		//BoxDrg.DrawStretched();

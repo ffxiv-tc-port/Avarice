@@ -108,8 +108,8 @@ internal class InfoBox
         DrawList.AddLine(new Vector2(StartPosition.X + CurveRadius - 0.5f, StartPosition.Y + Size.Y - 0.5f), new Vector2(StartPosition.X + Size.X - CurveRadius + 0.5f, StartPosition.Y + Size.Y - 0.5f), color, BorderThickness);
 
         var textSize = ImGui.CalcTextSize(Label);
-        var textStartPadding = 7.0f * ImGuiHelpers.GlobalScale;
-        var textEndPadding = 7.0f * ImGuiHelpers.GlobalScale;
+        var textStartPadding = 7.0f.Scale();
+        var textEndPadding = 7.0f.Scale();
         var textVerticalOffset = textSize.Y / 2.0f;
 
         DrawList.AddText(new Vector2(StartPosition.X + CurveRadius + textStartPadding, StartPosition.Y - textVerticalOffset), LabelColor.ToUint(), Label);

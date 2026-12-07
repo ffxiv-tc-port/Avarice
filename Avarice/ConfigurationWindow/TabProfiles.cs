@@ -66,7 +66,7 @@ internal static class TabProfiles
         ImGuiEx.SetNextItemFullWidth();
         ImGui.InputTextWithHint("##namep", "Profile name...".Loc(), ref P.currentProfile.Name, 100);
 
-        ImGuiHelpers.ScaledDummy(5f);
+        ImGui.Dummy(new Vector2(5f.Scale()));
         BoxJob.DrawStretched();
 
 

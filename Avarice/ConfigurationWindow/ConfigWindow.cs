@@ -10,8 +10,14 @@ internal unsafe partial class ConfigWindow : Window
     internal const float SelectWidth = 200f;
     public ConfigWindow() : base($"{P.Name} {"Configuration".Loc()} - {P.currentProfile.Name.Default("Unnamed profile".Loc())}###AvariceConfig")
     {
-        Size = new(640, 480);
         SizeCondition = ImGuiCond.FirstUseEver;
+    }
+
+    public override void PreDraw()
+    {
+        // Window 套用 Size 時會再乘 GlobalScale，先除掉，只留字級比。
+        Size = new Vector2(640, 480).Scale() / ImGuiHelpers.GlobalScale;
+        base.PreDraw();
     }
 
     public override void OnClose()
@@ -97,7 +103,7 @@ internal unsafe partial class ConfigWindow : Window
         if(displayCondition)
         {
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(150f.Scale());
             ImGuiEx.EnumCombo($"##b{id}", ref b.DisplayCondition);
             ImGuiEx.InvisibleButton(3);
         }
@@ -105,7 +111,7 @@ internal unsafe partial class ConfigWindow : Window
         b.Fill = Vector4.Zero;
         ImGuiEx.Text("Thickness:".Loc());
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(50f);
+        ImGui.SetNextItemWidth(50f.Scale());
         ImGui.DragFloat($"##c{id}", ref b.Thickness, 0.1f, 0f, 10f);
         ImGui.SameLine();
         ImGuiEx.Text("  Color:".Loc());
@@ -116,14 +122,14 @@ internal unsafe partial class ConfigWindow : Window
     internal static void DrawUnfilledMultiSettings(string id, ref Brush b, ref Vector4 south, ref Vector4 east, ref Vector4 west, ref bool lines, ref bool makeSameColor)
     {
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(150f);
+        ImGui.SetNextItemWidth(150f.Scale());
         ImGuiEx.EnumCombo($"##b{id}", ref b.DisplayCondition);
         ImGuiEx.InvisibleButton(3);
         ImGui.SameLine();
         b.Fill = Vector4.Zero;
         ImGuiEx.Text("Thickness:".Loc());
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(50f);
+        ImGui.SetNextItemWidth(50f.Scale());
         ImGui.DragFloat($"##c{id}", ref b.Thickness, 0.1f, 0f, 10f);
         ImGui.SameLine();
         if(!makeSameColor) { ImGuiEx.Text("  Colours:".Loc()); }

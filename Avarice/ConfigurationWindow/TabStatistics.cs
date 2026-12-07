@@ -93,7 +93,7 @@ internal static class TabStatistics
 
     internal static void Draw()
     {
-        ImGuiHelpers.ScaledDummy(5f);
+        ImGui.Dummy(new Vector2(5f.Scale()));
         StatsGlobal.DrawStretched();
         StatsCurrent.DrawStretched();
     }

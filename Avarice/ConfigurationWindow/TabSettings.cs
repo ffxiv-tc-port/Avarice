@@ -63,7 +63,7 @@ internal static class TabSettings
             //if (P.currentProfile.EnableCurrentPie)
             {
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(150f.Scale());
                 ImGuiEx.EnumCombo($"##cb1", ref P.currentProfile.CurrentPieSettings.DisplayCondition);
                 ImGuiEx.InvisibleButton(3);
                 ImGui.SameLine();
@@ -84,7 +84,7 @@ internal static class TabSettings
         Label = "Front Slice Indicator".Loc(),
         ContentsAction = delegate
         {
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(200f.Scale());
             ImGui.Checkbox("Front Slice Indicator".Loc(), ref P.currentProfile.EnableFrontSegment);
             //if (P.currentProfile.EnableFrontSegment)
             {
@@ -103,7 +103,7 @@ internal static class TabSettings
         Label = "Target Ring Settings".Loc(),
         ContentsAction = delegate
         {
-            ImGui.SetNextItemWidth(SelectWidth);
+            ImGui.SetNextItemWidth(SelectWidth.Scale());
             ImGui.Checkbox("Target Ring Settings".Loc(), ref P.currentProfile.EnableMaxMeleeRing);
             //if (P.currentProfile.EnableMaxMeleeRing)
             {
@@ -125,12 +125,12 @@ internal static class TabSettings
         Label = "Melee Range Options".Loc(),
         ContentsAction = delegate
         {
-            ImGui.SetNextItemWidth(50f);
+            ImGui.SetNextItemWidth(50f.Scale());
             ImGui.DragFloat("Ability/weaponskill Range Size".Loc(), ref P.currentProfile.MeleeSkillAtk, 0.01f, 0.1f, 10f);
             ImGuiEx.InvisibleButton(3);
             ImGui.SameLine();
             ImGui.Checkbox("Include hitbox".Loc() + "##1", ref P.currentProfile.MeleeSkillIncludeHitbox);
-            ImGui.SetNextItemWidth(50f);
+            ImGui.SetNextItemWidth(50f.Scale());
             ImGui.DragFloat("Melee Auto-attack Range Size".Loc(), ref P.currentProfile.MeleeAutoAtk, 0.01f, 0.1f, 10f);
             ImGuiEx.InvisibleButton(3);
             ImGui.SameLine();
@@ -144,7 +144,7 @@ internal static class TabSettings
         ContentsAction = delegate
         {
             ImGuiEx.TextWrapped("Displays the player's damage hitbox, which in reality is a small pixel between your feet. Whilst you can customize the size of this feature with the \"Thickness\" parameter, it's recommended to leave it at the default value.".Loc());
-            ImGui.SetNextItemWidth(SelectWidth);
+            ImGui.SetNextItemWidth(SelectWidth.Scale());
             ImGui.Checkbox("Player Damage Pixel".Loc(), ref P.currentProfile.EnablePlayerDot);
             //if (P.currentProfile.EnablePlayerDot)
             {
@@ -177,7 +177,7 @@ internal static class TabSettings
         ContentsAction = delegate
         {
             ImGuiEx.TextWrapped("Displays a ring around the player character, allowing you to see the reach of auto attacks.".Loc());
-            ImGui.SetNextItemWidth(SelectWidth);
+            ImGui.SetNextItemWidth(SelectWidth.Scale());
             ImGui.Checkbox("Player Reach Outline".Loc(), ref P.currentProfile.EnablePlayerRing);
             //if (P.currentProfile.EnablePlayerRing)
             {
@@ -191,7 +191,7 @@ internal static class TabSettings
         ImGuiEx.EzTabBar("settingsbar2",
             ("Player".Loc(), delegate
             {
-                ImGuiHelpers.ScaledDummy(5f);
+                ImGui.Dummy(new Vector2(5f.Scale()));
                 BoxGeneral.DrawStretched();
                 BoxPlayerDot.DrawStretched();
                 BoxCompass.Draw();
@@ -202,7 +202,7 @@ internal static class TabSettings
             }, null, true),
             ("Target".Loc(), delegate
             {
-                ImGuiHelpers.ScaledDummy(5f);
+                ImGui.Dummy(new Vector2(5f.Scale()));
                 BoxCurrentSegment.DrawStretched();
                 BoxFront.DrawStretched();
                 BoxMeleeRing.DrawStretched();
