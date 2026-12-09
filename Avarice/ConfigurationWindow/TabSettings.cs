@@ -143,9 +143,9 @@ internal static class TabSettings
         Label = "Player Damage Pixel".Loc(),
         ContentsAction = delegate
         {
-            ImGuiEx.TextWrapped("Displays the player's damage hitbox, which in reality is a small pixel between your feet. Whilst you can customize the size of this feature with the \"Thickness\" parameter, it's recommended to leave it at the default value.".Loc());
             ImGui.SetNextItemWidth(SelectWidth.Scale());
             ImGui.Checkbox("Player Damage Pixel".Loc(), ref P.currentProfile.EnablePlayerDot);
+            ImGuiComponents.HelpMarker("Displays the player's damage hitbox, which in reality is a small pixel between your feet. Whilst you can customize the size of this feature with the \"Thickness\" parameter, it's recommended to leave it at the default value.".Loc());
             //if (P.currentProfile.EnablePlayerDot)
             {
                 DrawUnfilledSettings("dot", ref P.currentProfile.PlayerDotSettings);
@@ -176,9 +176,9 @@ internal static class TabSettings
         Label = "Player Reach Outline".Loc(),
         ContentsAction = delegate
         {
-            ImGuiEx.TextWrapped("Displays a ring around the player character, allowing you to see the reach of auto attacks.".Loc());
             ImGui.SetNextItemWidth(SelectWidth.Scale());
             ImGui.Checkbox("Player Reach Outline".Loc(), ref P.currentProfile.EnablePlayerRing);
+            ImGuiComponents.HelpMarker("Displays a ring around the player character, allowing you to see the reach of auto attacks.".Loc());
             //if (P.currentProfile.EnablePlayerRing)
             {
                 DrawUnfilledSettings("hitbox", ref P.currentProfile.PlayerRingSettings);
